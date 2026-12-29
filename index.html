@@ -3,15 +3,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>body{margin:0}[hidden]{display:none!important}</style>
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#27407a">
 <title>ฟิวร POS</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="claude:search" content="ระบบขายหน้าร้าน (POS) ของคาเฟ่ฟิวร ดีไซน์มินิมอล เลือกเมนู คิดเงิน ทอนเงิน และดูยอดขายวันนี้ Cafe point of sale.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
 <style>
 /* layout: menu grid + order panel; stacked on phone */
-:root{--bg:#f5f6f4;--surface:#fff;--fg:#1d2421;--muted:#66706b;--line:#dfe3e0;--accent:#2f5d50;--on:#fff}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141816;--surface:#1c2220;--fg:#e8ece9;--muted:#99a39e;--line:#2e3633;--accent:#8fc4b1;--on:#10201a;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#141816;--surface:#1c2220;--fg:#e8ece9;--muted:#99a39e;--line:#2e3633;--accent:#8fc4b1;--on:#10201a;color-scheme:dark}
+:root{--bg:#f4f5f8;--surface:#fff;--fg:#1b2133;--muted:#626a7e;--line:#dde0e9;--accent:#27407a;--on:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151f;--surface:#1a1f2d;--fg:#e8eaf2;--muted:#9aa1b5;--line:#2d3447;--accent:#a9bcf0;--on:#111a35;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12151f;--surface:#1a1f2d;--fg:#e8eaf2;--muted:#9aa1b5;--line:#2d3447;--accent:#a9bcf0;--on:#111a35;color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font:15px/1.5 "IBM Plex Sans Thai",sans-serif;padding:12px max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
 .wrap{max-width:980px;margin:auto;display:flex;flex-direction:column;gap:14px}
@@ -42,7 +46,7 @@ dialog::backdrop{background:#0007}
 dialog>div{display:flex;flex-direction:column;gap:12px}
 </style>
 <div class="wrap">
-<header><div><h1>ฟิวร</h1><small>คาเฟ่ · เมนูและราคาเป็นตัวอย่าง</small></div>
+<header><div class="row" style="align-items:center"><svg width="44" height="44" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#27407a"/><path d="M24 46h42v14a21 21 0 0 1-42 0z" fill="#fff"/><path d="M66 50h4a10 10 0 0 1 0 20h-7" fill="none" stroke="#fff" stroke-width="6"/><circle cx="45" cy="27" r="8" fill="#f2b441"/></svg><div><h1>ฟิวร</h1><small>คาเฟ่ · เมนูและราคาเป็นตัวอย่าง</small></div></div>
 <div class="row"><button id="tabSell" aria-pressed="true">ขาย</button><button id="tabSum" aria-pressed="false">ยอดวันนี้</button></div></header>
 <div id="sell" class="cols">
 <section><div class="row" id="cats"></div><small id="note" role="status"></small><div class="grid" id="menu"></div></section>
