@@ -126,6 +126,18 @@ async function save(sale){
   catch(e){$("msg").textContent="บันทึกออนไลน์ไม่สำเร็จ กรุณาจดบิล "+baht(sale.total)+" ไว้"}}
  else{sales.push(sale);try{localStorage.setItem("fiur-sales",JSON.stringify(sales))}catch(e){}$("msg").textContent=done;drawSum()}
 }
+async function exportCsv(todayOnly){
+ const list=sales.filter(s=>!todayOnly||day(s.at)===day(Date.now())).sort((a,b)=>a.at-b.at);
+ const q=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+ const rows=[["วันที่","เวลา","วิธีจ่าย","รายการ","จำนวน","ราคาต่อหน่วย","รวมรายการ","ยอดบิล"]];
+ list.forEach(s=>s.items.forEach((i,n)=>rows.push([day(s.at),new Date(s.at).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"}),s.method,i.name,i.qty,i.price,i.price*i.qty,n?"":s.total])));
+ const data="\ufeff"+rows.map(r=>r.map(q).join(",")).join("\r\n");
+ const filename="fiur-sales-"+(todayOnly?day(Date.now()):"all")+".csv";
+ try{
+  if(window.claude){const d=await claude.use("downloads");if(!d)throw 0;await d.save({filename,data})}
+  else{const a=el("a",null,{href:URL.createObjectURL(new Blob([data],{type:"text/csv;charset=utf-8"})),download:filename});document.body.append(a);a.click();a.remove()}
+ }catch(e){$("store").textContent="ส่งออกไฟล์ไม่สำเร็จหรือถูกยกเลิก"}
+}
 function drawSum(){
  const t=sales.filter(s=>day(s.at)===day(Date.now())).sort((a,b)=>b.at-a.at);
  const all=t.reduce((a,s)=>a+s.total,0),cash=t.filter(s=>s.method==="เงินสด").reduce((a,s)=>a+s.total,0);
@@ -135,6 +147,9 @@ function drawSum(){
  if(!t.length)n.push(el("p","ยังไม่มีการขายวันนี้",{className:"muted"}));
  else{n.push(el("h2","ขายดี"));Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,5).forEach(([k,v])=>n.push(row(k,v)));
   n.push(el("h2","บิลล่าสุด"));t.slice(0,10).forEach(s=>n.push(row(new Date(s.at).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"})+" · "+s.method,baht(s.total))))}
+ const ex=el("div",null,{className:"row"});
+ ex.append(el("button","ส่งออกไฟล์วันนี้",{className:"main",disabled:!t.length,onclick:()=>exportCsv(true)}),el("button","ส่งออกทั้งหมด",{disabled:!sales.length,onclick:()=>exportCsv(false)}));
+ n.splice(1,0,ex);
  $("sum").replaceChildren(...n);
 }
 function tab(s){$("sell").hidden=s;$("sum").hidden=!s;$("tabSum").setAttribute("aria-pressed",s);$("tabSell").setAttribute("aria-pressed",!s);if(s)drawSum()}
