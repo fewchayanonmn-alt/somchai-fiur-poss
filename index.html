@@ -45,7 +45,7 @@ dialog>div{display:flex;flex-direction:column;gap:12px}
 <header><div><h1>ฟิวร</h1><small>คาเฟ่ · เมนูและราคาเป็นตัวอย่าง</small></div>
 <div class="row"><button id="tabSell" aria-pressed="true">ขาย</button><button id="tabSum" aria-pressed="false">ยอดวันนี้</button></div></header>
 <div id="sell" class="cols">
-<section><div class="row" id="cats"></div><div class="grid" id="menu"></div></section>
+<section><div class="row" id="cats"></div><small id="note" role="status"></small><div class="grid" id="menu"></div></section>
 <section class="panel"><h2>ออเดอร์</h2><div id="cart"></div>
 <div class="line total"><span>รวม</span><span id="total">฿0</span></div>
 <div class="row"><button id="pay" class="main" style="flex:1">คิดเงิน</button><button id="clear">ล้าง</button></div>
@@ -57,7 +57,11 @@ dialog>div{display:flex;flex-direction:column;gap:12px}
 <dialog id="dlg"><div id="box"></div></dialog>
 <script>
 const $=id=>document.getElementById(id);
-const MENU=[["กาแฟ","เอสเปรสโซ",50,1],["กาแฟ","อเมริกาโน่",55,1],["กาแฟ","ลาเต้",65,1],["กาแฟ","คาปูชิโน่",65,1],["กาแฟ","มอคค่า",70,1],["ชา & อื่นๆ","ชาไทย",55,1],["ชา & อื่นๆ","มัทฉะลาเต้",75,1],["ชา & อื่นๆ","โกโก้",60,1],["ชา & อื่นๆ","น้ำเปล่า",15,0],["อาหาร","ครัวซองต์",65,0],["อาหาร","ชีสเค้ก",95,0],["อาหาร","ข้าวกะเพราไก่",75,0],["อาหาร","สปาเกตตีคาโบนารา",110,0]];
+const MENU=[["กาแฟ","เอสเปรสโซ",50,1],["กาแฟ","อเมริกาโน่",55,1],["กาแฟ","ลาเต้",65,1],["กาแฟ","คาปูชิโน่",65,1],["กาแฟ","มอคค่า",70,1],["ชา & อื่นๆ","ชาไทย",55,1],["ชา & อื่นๆ","มัทฉะลาเต้",75,1],["ชา & อื่นๆ","โกโก้",60,1],["ชา & อื่นๆ","น้ำเปล่า",15,0],["อาหาร","ครัวซองต์",65,0],["อาหาร","ชีสเค้ก",95,0],["อาหาร","ข้าวกะเพราไก่",75,0],["อาหาร","สปาเกตตีคาโบนารา",110,0],["เหล้า & เบียร์","เบียร์สด แก้ว",90,0],["เหล้า & เบียร์","เบียร์ขวดเล็ก",100,0],["เหล้า & เบียร์","เบียร์ขวดใหญ่",140,0],["เหล้า & เบียร์","ค็อกเทล",180,0],["เหล้า & เบียร์","วิสกี้ ช็อต",150,0],["เหล้า & เบียร์","ไฮบอล",160,0]];
+const ALC="เหล้า & เบียร์",ALC_NAMES=MENU.filter(m=>m[0]===ALC).map(m=>m[1]);
+// วันพระใหญ่ที่ห้ามขาย ต้องตรวจกับประกาศทางการ และเพิ่มปีถัดไปเอง
+const DRY=["2026-03-03","2026-05-31","2026-07-29","2026-07-30","2026-10-26","2027-02-21","2027-05-20","2027-07-18","2027-07-19","2027-10-15"];
+function alcBlock(){const n=new Date();if(DRY.includes(day(n)))return"วันนี้ห้ามขายเครื่องดื่มแอลกอฮอล์";if(n.getHours()<11)return"ขายแอลกอฮอล์ได้ 11:00–24:00 น.";return""}
 const CATS=[...new Set(MENU.map(m=>m[0]))];
 let cat=CATS[0],cart=[],sales=[],db=null;
 const baht=n=>"฿"+n.toLocaleString("th-TH");
@@ -67,9 +71,10 @@ function el(tag,text,props){const e=document.createElement(tag);if(text!=null)e.
 
 function drawMenu(){
  $("cats").replaceChildren(...CATS.map(c=>{const b=el("button",c,{onclick:()=>{cat=c;drawMenu()}});b.setAttribute("aria-pressed",c===cat);return b}));
+$("note").textContent=cat===ALC?(alcBlock()||"ขาย 11:00–24:00 น. · ตรวจบัตร อายุ 20 ปีขึ้นไป · ไม่ขายให้คนเมา"):"";
  $("menu").replaceChildren(...MENU.filter(m=>m[0]===cat).map(([,n,p,drink])=>{const b=el("button",null,{className:"item",onclick:()=>drink?options(n,p):add(n,p)});b.append(el("span",n),el("span",baht(p)));return b}));
 }
-function add(name,price){const f=cart.find(c=>c.name===name&&c.price===price);f?f.qty++:cart.push({name,price,qty:1});$("msg").textContent="";drawCart()}
+function add(name,price){if(ALC_NAMES.includes(name)&&alcBlock()){$("msg").textContent=alcBlock();return}const f=cart.find(c=>c.name===name&&c.price===price);f?f.qty++:cart.push({name,price,qty:1});$("msg").textContent="";drawCart()}
 function drawCart(){
  $("cart").replaceChildren(...(cart.length?cart.map((c,i)=>{const r=el("div",null,{className:"line"});const d=el("div");d.append(el("div",c.name),el("small",baht(c.price*c.qty)));
  const step=(t,n,label)=>{const b=el("button",t,{onclick:()=>{c.qty+=n;if(!c.qty)cart.splice(i,1);drawCart()}});b.setAttribute("aria-label",label+" "+c.name);return b};
@@ -86,6 +91,12 @@ function options(name,price){
  el("button","เพิ่ม "+baht(p),{className:"main",onclick:()=>{add(`${name} (${s.t}, ${s.s})`,p);$("dlg").close()}}),cancel())})();
 }
 $("pay").onclick=()=>{
+ if(!cart.some(c=>ALC_NAMES.includes(c.name)))return checkout();
+ const why=alcBlock();
+ if(why)return open(el("h2",why),el("p","ลบเครื่องดื่มแอลกอฮอล์ออกจากออเดอร์ก่อน"),cancel());
+ open(el("h2","ตรวจอายุลูกค้า"),el("p","ดูบัตรประชาชนแล้ว ลูกค้าอายุ 20 ปีขึ้นไป และไม่มีอาการเมา"),el("button","ยืนยัน ไปคิดเงิน",{className:"main",onclick:checkout}),cancel());
+};
+function checkout(){
  const total=sum(),s={m:"เงินสด"};let got="";
  (function draw(){
  const info=el("div"),ok=el("button","ยืนยันรับเงิน",{className:"main"});
@@ -100,7 +111,7 @@ $("pay").onclick=()=>{
  ok.onclick=()=>{ok.disabled=true;save({at:Date.now(),total,method:s.m,items:cart.map(c=>({...c}))});cart=[];drawCart();$("dlg").close()};
  open(...nodes,ok,cancel());
  })();
-};
+}
 $("clear").onclick=()=>{cart=[];drawCart()};
 
 async function save(sale){
