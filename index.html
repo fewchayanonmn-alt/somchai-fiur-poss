@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>ฟิวร POS</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="ระบบขายหน้าร้าน (POS) ของคาเฟ่ฟิวร ดีไซน์มินิมอล เลือกเมนู คิดเงิน ทอนเงิน และดูยอดขายวันนี้ Cafe point of sale.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
+<style>
+/* layout: menu grid + order panel; stacked on phone */
+:root{--bg:#f5f6f4;--surface:#fff;--fg:#1d2421;--muted:#66706b;--line:#dfe3e0;--accent:#2f5d50;--on:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141816;--surface:#1c2220;--fg:#e8ece9;--muted:#99a39e;--line:#2e3633;--accent:#8fc4b1;--on:#10201a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141816;--surface:#1c2220;--fg:#e8ece9;--muted:#99a39e;--line:#2e3633;--accent:#8fc4b1;--on:#10201a;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 "IBM Plex Sans Thai",sans-serif;padding:12px max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:980px;margin:auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:24px;margin:0;letter-spacing:.02em}
+h2{font-size:16px;margin:0}
+button,input{font:inherit;color:inherit}
+button{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;min-height:40px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"],button.main{background:var(--accent);border-color:var(--accent);color:var(--on)}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+@media(max-width:720px){.cols{grid-template-columns:minmax(0,1fr)}}
+section{display:flex;flex-direction:column;gap:12px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.item{text-align:left;min-height:84px;display:flex;flex-direction:column;justify-content:space-between}
+.item span:last-child{color:var(--muted);font-variant-numeric:tabular-nums}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.line{display:flex;gap:8px;align-items:center;justify-content:space-between;font-variant-numeric:tabular-nums}
+.line>div:first-child{min-width:0;flex:1}
+.line button{min-width:36px;min-height:36px;padding:2px}
+small,.muted{color:var(--muted)}
+.total{font-size:22px;font-weight:600;border-top:1px solid var(--line);padding-top:8px}
+input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+dialog{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:12px;width:min(340px,92vw);padding:16px}
+dialog::backdrop{background:#0007}
+dialog>div{display:flex;flex-direction:column;gap:12px}
+</style>
+<div class="wrap">
+<header><div><h1>ฟิวร</h1><small>คาเฟ่ · เมนูและราคาเป็นตัวอย่าง</small></div>
+<div class="row"><button id="tabSell" aria-pressed="true">ขาย</button><button id="tabSum" aria-pressed="false">ยอดวันนี้</button></div></header>
+<div id="sell" class="cols">
+<section><div class="row" id="cats"></div><div class="grid" id="menu"></div></section>
+<section class="panel"><h2>ออเดอร์</h2><div id="cart"></div>
+<div class="line total"><span>รวม</span><span id="total">฿0</span></div>
+<div class="row"><button id="pay" class="main" style="flex:1">คิดเงิน</button><button id="clear">ล้าง</button></div>
+<small id="msg" role="status"></small></section>
+</div>
+<div id="sum" class="panel" hidden></div>
+<small id="store"></small>
+</div>
+<dialog id="dlg"><div id="box"></div></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const MENU=[["กาแฟ","เอสเปรสโซ",50,1],["กาแฟ","อเมริกาโน่",55,1],["กาแฟ","ลาเต้",65,1],["กาแฟ","คาปูชิโน่",65,1],["กาแฟ","มอคค่า",70,1],["ชา & อื่นๆ","ชาไทย",55,1],["ชา & อื่นๆ","มัทฉะลาเต้",75,1],["ชา & อื่นๆ","โกโก้",60,1],["ชา & อื่นๆ","น้ำเปล่า",15,0],["อาหาร","ครัวซองต์",65,0],["อาหาร","ชีสเค้ก",95,0],["อาหาร","ข้าวกะเพราไก่",75,0],["อาหาร","สปาเกตตีคาโบนารา",110,0]];
+const CATS=[...new Set(MENU.map(m=>m[0]))];
+let cat=CATS[0],cart=[],sales=[],db=null;
+const baht=n=>"฿"+n.toLocaleString("th-TH");
+const sum=()=>cart.reduce((a,c)=>a+c.price*c.qty,0);
+const day=t=>new Date(t).toLocaleDateString("en-CA");
+function el(tag,text,props){const e=document.createElement(tag);if(text!=null)e.textContent=text;Object.assign(e,props);return e}
+
+function drawMenu(){
+ $("cats").replaceChildren(...CATS.map(c=>{const b=el("button",c,{onclick:()=>{cat=c;drawMenu()}});b.setAttribute("aria-pressed",c===cat);return b}));
+ $("menu").replaceChildren(...MENU.filter(m=>m[0]===cat).map(([,n,p,drink])=>{const b=el("button",null,{className:"item",onclick:()=>drink?options(n,p):add(n,p)});b.append(el("span",n),el("span",baht(p)));return b}));
+}
+function add(name,price){const f=cart.find(c=>c.name===name&&c.price===price);f?f.qty++:cart.push({name,price,qty:1});$("msg").textContent="";drawCart()}
+function drawCart(){
+ $("cart").replaceChildren(...(cart.length?cart.map((c,i)=>{const r=el("div",null,{className:"line"});const d=el("div");d.append(el("div",c.name),el("small",baht(c.price*c.qty)));
+ const step=(t,n,label)=>{const b=el("button",t,{onclick:()=>{c.qty+=n;if(!c.qty)cart.splice(i,1);drawCart()}});b.setAttribute("aria-label",label+" "+c.name);return b};
+ r.append(d,step("−",-1,"ลด"),el("span",c.qty),step("+",1,"เพิ่ม"));return r}):[el("p","แตะเมนูเพื่อเพิ่มรายการ",{className:"muted"})]));
+ $("total").textContent=baht(sum());$("pay").disabled=$("clear").disabled=!cart.length;
+}
+function choice(label,list,state,key,redraw){const w=el("div");w.append(el("small",label));const r=el("div",null,{className:"row"});list.forEach(v=>{const b=el("button",v,{onclick:()=>{state[key]=v;redraw()}});b.setAttribute("aria-pressed",state[key]===v);r.append(b)});w.append(r);return w}
+function open(...nodes){$("box").replaceChildren(...nodes);if(!$("dlg").open)$("dlg").showModal()}
+const cancel=()=>el("button","ยกเลิก",{onclick:()=>$("dlg").close()});
+function options(name,price){
+ const s={t:"เย็น",s:"หวานปกติ"};
+ (function draw(){const p=price+(s.t==="เย็น"?5:0);
+ open(el("h2",name),choice("แบบ",["ร้อน","เย็น"],s,"t",draw),choice("ความหวาน",["ไม่หวาน","หวานน้อย","หวานปกติ"],s,"s",draw),
+ el("button","เพิ่ม "+baht(p),{className:"main",onclick:()=>{add(`${name} (${s.t}, ${s.s})`,p);$("dlg").close()}}),cancel())})();
+}
+$("pay").onclick=()=>{
+ const total=sum(),s={m:"เงินสด"};let got="";
+ (function draw(){
+ const info=el("div"),ok=el("button","ยืนยันรับเงิน",{className:"main"});
+ const nodes=[el("h2","ยอดชำระ "+baht(total)),choice("วิธีจ่าย",["เงินสด","โอน/พร้อมเพย์"],s,"m",draw)];
+ if(s.m==="เงินสด"){
+  const i=el("input",null,{id:"got",type:"number",inputMode:"numeric",placeholder:"รับเงินมา",value:got});
+  const check=()=>{got=i.value;const c=Number(got)-total;ok.disabled=!(c>=0);info.textContent=got===""?"":c>=0?"เงินทอน "+baht(c):"ยังขาด "+baht(-c)};
+  i.oninput=check;const q=el("div",null,{className:"row"});
+  [...new Set([total,100,500,1000])].filter(v=>v>=total).forEach(v=>q.append(el("button",v===total?"พอดี":baht(v),{onclick:()=>{i.value=v;check()}})));
+  nodes.push(i,q,info);check();
+ }else nodes.push(el("small","ตรวจสอบเงินเข้าบัญชีร้านก่อนกดยืนยัน"));
+ ok.onclick=()=>{ok.disabled=true;save({at:Date.now(),total,method:s.m,items:cart.map(c=>({...c}))});cart=[];drawCart();$("dlg").close()};
+ open(...nodes,ok,cancel());
+ })();
+};
+$("clear").onclick=()=>{cart=[];drawCart()};
+
+async function save(sale){
+ const id=sale.at+"-"+Math.random().toString(36).slice(2,6);
+ const done="บันทึกการขาย "+baht(sale.total)+" แล้ว";
+ if(db){$("msg").textContent="กำลังบันทึก…";
+  try{await db.doc("sales/"+id).set(sale);$("msg").textContent=done}
+  catch(e){$("msg").textContent="บันทึกออนไลน์ไม่สำเร็จ กรุณาจดบิล "+baht(sale.total)+" ไว้"}}
+ else{sales.push(sale);try{localStorage.setItem("fiur-sales",JSON.stringify(sales))}catch(e){}$("msg").textContent=done;drawSum()}
+}
+function drawSum(){
+ const t=sales.filter(s=>day(s.at)===day(Date.now())).sort((a,b)=>b.at-a.at);
+ const all=t.reduce((a,s)=>a+s.total,0),cash=t.filter(s=>s.method==="เงินสด").reduce((a,s)=>a+s.total,0);
+ const row=(a,b,c)=>{const r=el("div",null,{className:"line "+(c||"")});r.append(el("div",a),el("span",b));return r};
+ const top={};t.forEach(s=>s.items.forEach(i=>top[i.name]=(top[i.name]||0)+i.qty));
+ const n=[el("h2","ยอดขายวันนี้"),row("รวม",baht(all),"total"),row("จำนวนบิล",t.length),row("เงินสด",baht(cash)),row("โอน",baht(all-cash))];
+ if(!t.length)n.push(el("p","ยังไม่มีการขายวันนี้",{className:"muted"}));
+ else{n.push(el("h2","ขายดี"));Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,5).forEach(([k,v])=>n.push(row(k,v)));
+  n.push(el("h2","บิลล่าสุด"));t.slice(0,10).forEach(s=>n.push(row(new Date(s.at).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"})+" · "+s.method,baht(s.total))))}
+ $("sum").replaceChildren(...n);
+}
+function tab(s){$("sell").hidden=s;$("sum").hidden=!s;$("tabSum").setAttribute("aria-pressed",s);$("tabSell").setAttribute("aria-pressed",!s);if(s)drawSum()}
+$("tabSell").onclick=()=>tab(false);$("tabSum").onclick=()=>tab(true);
+function local(){try{sales=JSON.parse(localStorage.getItem("fiur-sales"))||[]}catch(e){}$("store").textContent="ยอดขายเก็บในเครื่องนี้เท่านั้น";drawSum()}
+drawMenu();drawCart();drawSum();
+(async()=>{
+ try{db=window.claude?await claude.use("db"):null}catch(e){db=null}
+ if(!db)return local();
+ db.collection("sales").onSnapshot(q=>{sales=q.docs.map(d=>d.data());drawSum()},()=>{$("store").textContent="โหลดยอดขายไม่สำเร็จ ลองเปิดหน้าใหม่"});
+})();
+</script>
