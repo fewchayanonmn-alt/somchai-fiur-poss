@@ -7,6 +7,20 @@
 <link rel="icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#27407a">
+<script>/* auto-update: โหลดใหม่เมื่อเว็บมีเวอร์ชันใหม่ */
+async function update(){
+ try{
+  const r=await fetch(location.pathname+"?t="+Date.now(),{method:"HEAD",cache:"no-store"});
+  const m=Date.parse(r.headers.get("last-modified"));
+  if(!r.ok||!(m>Date.parse(document.lastModified)+2000))return;
+  if(typeof cart!=="undefined"&&cart.length)return;
+  if(sessionStorage.getItem("fiur-up")==m)return;
+  sessionStorage.setItem("fiur-up",m);location.replace(location.pathname+"?v="+m);
+ }catch(e){}
+}
+addEventListener("load",update);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)update()});
+</script>
 <title>ฟิวร POS</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="claude:search" content="ระบบขายหน้าร้าน (POS) ของคาเฟ่ฟิวร ดีไซน์มินิมอล เลือกเมนู คิดเงิน ทอนเงิน และดูยอดขายวันนี้ Cafe point of sale.">
